@@ -25,7 +25,7 @@ describe('Full Body V-Taper', () => {
     expect(state.plans[2].exercises[0].name).toBe('Remada baixa na polia com corda');
     expect(state.plans[3]).toEqual(custom);
     expect(state.preferences).toEqual(before.preferences);
-    expect((await readSafetySnapshot())?.value.plans).toEqual(before.plans);
+    expect((await readSafetySnapshot())?.value.plans.slice(0, 4)).toEqual(before.plans);
     expect((await loadStateVersioned()).revision).toBe(revision);
   });
 
@@ -41,7 +41,8 @@ describe('Full Body V-Taper', () => {
 
   it('abre a ficha completa em uma instalação nova', async () => {
     const { state } = await loadStateVersioned();
-    expect(state.plans.flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(74);
+    expect(state.plans.slice(0, 3).flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(74);
+    expect(state.plans.slice(3).flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(86);
   });
 
   it.each([[66, [22, 23, 21]], [70, [23, 25, 22]], [74, [24, 26, 24]]] as const)('valida séries da etapa %s', (stage, totals) => {
@@ -158,7 +159,11 @@ describe('backup e dados corporais offline', () => {
       request.onsuccess = () => { request.result.close(); resolve(); };
     });
     const loaded = await loadStateVersioned();
-    expect(loaded.state).toEqual(saved);
+    expect(loaded.state.activeWorkout).toEqual(saved.activeWorkout);
+    expect(loaded.state.history).toEqual(saved.history);
+    expect(loaded.state.nutrition).toEqual(saved.nutrition);
+    expect(loaded.state.plans.slice(0, 3)).toEqual(saved.plans);
+    expect(loaded.state.plans.slice(3)).toHaveLength(6);
     expect(await listProgressPhotos()).toEqual([]);
   });
 

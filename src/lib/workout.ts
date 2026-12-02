@@ -10,7 +10,7 @@ import type {
   RecoverySelection,
 } from '../types';
 import { chooseRecoveryItems, hasWeeklyPlanRecord, isAutomaticMissFor, localWeekKey, MAX_SAVED_RECOVERY_ITEMS, savedRecoverySets, settleRecoveryItems } from './recovery';
-import { FULL_BODY_DAYS } from './starterPlans';
+import { activeProgramDays } from './specializationPlans';
 
 export type ExerciseInput = Omit<Exercise, 'id'> & { id?: string };
 
@@ -669,11 +669,12 @@ export function missedFullBodyPlans(state: AppState, now: Date): WorkoutPlan[] {
   if (state.activeWorkout) return [];
   const week = localWeekKey(now);
   const monday = new Date(`${week}T00:00:00`);
-  return FULL_BODY_DAYS.flatMap(({ planId, offset }) => {
+  return activeProgramDays(state.preferences.activeTrainingProgram).flatMap(({ planId, offset }) => {
     const plan = state.plans.find((candidate) => candidate.id === planId);
     const deadline = new Date(monday);
     deadline.setDate(deadline.getDate() + offset + 1);
     return plan?.exercises.length && now >= deadline && Date.parse(plan.createdAt) < deadline.getTime()
+      && (!state.preferences.activeProgramSince || Date.parse(state.preferences.activeProgramSince) < deadline.getTime())
       && !hasWeeklyPlanRecord(state, planId, week) ? [plan] : [];
   });
 }

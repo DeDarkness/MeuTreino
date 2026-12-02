@@ -1,7 +1,7 @@
 {
   "name": "meutreino",
   "private": true,
-  "version": "8.4.2",
+  "version": "8.5.0",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"

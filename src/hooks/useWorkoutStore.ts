@@ -39,6 +39,7 @@ import type { AppState, Preferences, RecoverySelection, WorkoutPlan } from '../t
 import { discardRecoveryItem, localWeekKey } from '../lib/recovery';
 import { syncPushRest } from '../lib/pushNotifications';
 import { applyFullBodyProtocol, upgradeEliteProtocol, type FullBodyProtocol } from '../lib/starterPlans';
+import { selectTrainingProgram, SPECIALIZATION_PLAN_VERSION } from '../lib/specializationPlans';
 import type { NutritionState } from '../nutrition/types';
 import { emptyNutrition } from '../nutrition/engine';
 import type { ProgressPhoto } from '../lib/progressPhotos';
@@ -71,6 +72,7 @@ export interface WorkoutStoreActions {
   exportData(): Promise<string>;
   clearData(): Promise<void>;
   installFullBodyProtocol(stage: FullBodyProtocol): Promise<void>;
+  selectTrainingProgram(program: 'full-body' | 'specialization-6x'): Promise<void>;
   restoreProgressArchive(imported: AppState, photos: ProgressPhoto[], merge: boolean): Promise<void>;
   restoreCheckpoint(): Promise<void>;
   reloadSaved(): Promise<void>;
@@ -283,7 +285,9 @@ export function useWorkoutStore(): WorkoutStore {
     return exportState();
   }, [queue]);
 
-  const installFullBodyProtocol = useCallback((stage: FullBodyProtocol) => commitState((current) => applyFullBodyProtocol(current, stage), 'Antes da troca de protocolo'), [commitState]);
+  const installFullBodyProtocol = useCallback((stage: FullBodyProtocol) => commitState((current) =>
+    selectTrainingProgram(applyFullBodyProtocol(current, stage), 'full-body'), 'Antes da troca de protocolo'), [commitState]);
+  const changeTrainingProgram = useCallback((program: 'full-body' | 'specialization-6x') => commitState((current) => selectTrainingProgram(current, program), 'Antes de trocar a ficha ativa'), [commitState]);
 
   const restoreProgressArchive = useCallback((imported: AppState, photos: ProgressPhoto[], merge: boolean) => runWrite(async () => {
     const current = stateRef.current;
@@ -311,6 +315,7 @@ export function useWorkoutStore(): WorkoutStore {
     const seeded = createSeedState();
     const empty: AppState = {
       ...seeded,
+      specializationPlanVersion: SPECIALIZATION_PLAN_VERSION,
       plans: [],
       history: [],
       nutrition: emptyNutrition(),
@@ -349,6 +354,7 @@ export function useWorkoutStore(): WorkoutStore {
     exportData,
     clearData,
     installFullBodyProtocol,
+    selectTrainingProgram: changeTrainingProgram,
     restoreProgressArchive,
     restoreCheckpoint,
     reloadSaved,
@@ -365,6 +371,7 @@ export function useWorkoutStore(): WorkoutStore {
     canReload,
     updateCycle,
     installFullBodyProtocol,
+    changeTrainingProgram,
     restoreProgressArchive,
     completeSet,
     deferExercise,

@@ -12,6 +12,7 @@ import {
   type WallpaperAsset,
 } from '../types';
 import { applyFullBodyProtocol, createWeeklyWorkoutPlans, installWeeklyWorkoutPlans, STARTER_PLAN_VERSION, ELITE_PROTOCOL_VERSION, upgradeEliteProtocol } from './starterPlans';
+import { installSpecializationPlans, SPECIALIZATION_PLAN_VERSION } from './specializationPlans';
 import { isWeekKey, MAX_RECOVERY_SETS, MAX_RECOVERY_SETS_PER_EXERCISE, MAX_SAVED_RECOVERY_ITEMS } from './recovery';
 import { emptyNutrition } from '../nutrition/engine';
 import { validateNutrition } from '../nutrition/validation';
@@ -315,6 +316,8 @@ function validatePreferences(value: unknown, path: string, issues: string[]): va
   if (typeof value.vibrationEnabled !== 'boolean') issues.push(`${path}.vibrationEnabled deve ser booleano`);
   if (value.restAlertSound !== 'bell' && value.restAlertSound !== 'beep') issues.push(`${path}.restAlertSound é inválido`);
   if (value.weightUnit !== 'kg' && value.weightUnit !== 'lb') issues.push(`${path}.weightUnit é inválido`);
+  if (value.activeTrainingProgram !== undefined && value.activeTrainingProgram !== 'full-body' && value.activeTrainingProgram !== 'specialization-6x') issues.push(`${path}.activeTrainingProgram inválido`);
+  if (value.activeProgramSince !== undefined && !isIsoDate(value.activeProgramSince)) issues.push(`${path}.activeProgramSince inválido`);
   if (value.reduceMotion !== undefined && typeof value.reduceMotion !== 'boolean') issues.push(`${path}.reduceMotion inválido`);
   if (value.showProgressPhotoOnHome !== undefined && typeof value.showProgressPhotoOnHome !== 'boolean') issues.push(`${path}.showProgressPhotoOnHome inválido`);
   if (value.weeklyPlanModes !== undefined && (!isRecord(value.weeklyPlanModes)
@@ -419,6 +422,7 @@ export function validateAppState(value: unknown): AppState {
     && (!isNonNegativeInteger(value.eliteProtocolVersion) || value.eliteProtocolVersion > ELITE_PROTOCOL_VERSION)) {
     issues.push(`eliteProtocolVersion incompatível (máximo ${ELITE_PROTOCOL_VERSION})`);
   }
+  if (value.specializationPlanVersion !== undefined && (!isNonNegativeInteger(value.specializationPlanVersion) || value.specializationPlanVersion > SPECIALIZATION_PLAN_VERSION)) issues.push('specializationPlanVersion incompatível');
   if (!Array.isArray(value.plans)) {
     issues.push('plans deve ser uma lista');
   } else {
@@ -458,6 +462,7 @@ export function createSeedState(now = new Date().toISOString()): AppState {
     queuedMissedPlans: [],
     activeWorkout: null,
     preferences: {
+      activeTrainingProgram: 'full-body',
       defaultRestSeconds: 90,
       soundEnabled: true,
       vibrationEnabled: true,
@@ -651,7 +656,7 @@ export async function loadStateVersioned(retry = true): Promise<StoredSnapshot> 
     const stored = await readRecord(database);
     if (stored) {
       const validated = validateAppState(stored.value);
-      let upgraded = upgradeEliteProtocol(installWeeklyWorkoutPlans(validated));
+      let upgraded = installSpecializationPlans(upgradeEliteProtocol(installWeeklyWorkoutPlans(validated)));
       if (upgraded.nutrition === undefined) {
         upgraded = { ...upgraded, nutrition: emptyNutrition() };
       }
@@ -661,7 +666,7 @@ export async function loadStateVersioned(retry = true): Promise<StoredSnapshot> 
       return { state: cloneState(upgraded), revision };
     }
 
-    const seeded = applyFullBodyProtocol(createSeedState(), 74);
+    const seeded = installSpecializationPlans(applyFullBodyProtocol(createSeedState(), 74));
     const revision = await writeRecord(database, seeded, { expectedRevision: null });
     return { state: cloneState(seeded), revision };
   } catch (error) {
@@ -677,7 +682,7 @@ export async function loadState(): Promise<AppState> { return (await loadStateVe
 export async function saveStateVersioned(state: AppState, options: WriteOptions = {}): Promise<StoredSnapshot> {
   const timestamp = new Date().toISOString();
   const validated = validateAppState({ ...state, updatedAt: timestamp });
-  const next = cloneState(installWeeklyWorkoutPlans(validated, timestamp));
+  const next = cloneState(installSpecializationPlans(installWeeklyWorkoutPlans(validated, timestamp), timestamp));
   const database = await openDatabase();
   try {
     const revision = await writeRecord(database, next, options);

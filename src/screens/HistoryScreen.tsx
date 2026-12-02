@@ -33,6 +33,7 @@ import './history-export.css';
 type HistoryScreenProps = {
   history: WorkoutHistory[];
   plans: WorkoutPlan[];
+  activeTrainingProgram?: AppState['preferences']['activeTrainingProgram'];
   weightUnit: WeightUnit;
   onDelete: (id: string) => void;
   calendarWeek?: string;
@@ -40,7 +41,7 @@ type HistoryScreenProps = {
   onCycleChange?: (cycle: AppState['trainingCycle']) => Promise<void>;
 };
 
-export function HistoryScreen({ history, plans, weightUnit, onDelete, calendarWeek = localWeekKey(), cycle, onCycleChange }: HistoryScreenProps) {
+export function HistoryScreen({ history, plans, activeTrainingProgram, weightUnit, onDelete, calendarWeek = localWeekKey(), cycle, onCycleChange }: HistoryScreenProps) {
   const [view, setView] = useState<'progress' | 'history'>('history');
   const [selectedExerciseKey, setSelectedExerciseKey] = useState('');
   const progress = useMemo(() => buildExerciseProgress(history), [history]);
@@ -97,7 +98,7 @@ export function HistoryScreen({ history, plans, weightUnit, onDelete, calendarWe
       </div>
 
       {view === 'progress' ? <>
-        <TrainingTimeline history={history} plans={plans} week={calendarWeek} unit={weightUnit} />
+        <TrainingTimeline history={history} plans={plans} week={calendarWeek} unit={weightUnit} activeTrainingProgram={activeTrainingProgram} />
         {onCycleChange ? <TrainingCycle key={cycle?.startWeek ?? calendarWeek} cycle={cycle} week={calendarWeek} onChange={onCycleChange} /> : null}
       </> : null}
       {history.length ? (

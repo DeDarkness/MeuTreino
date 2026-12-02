@@ -25,6 +25,7 @@ import './plans-screen.css';
 
 export interface PlansScreenProps {
   plans: WorkoutPlan[];
+  activeTrainingProgram?: 'full-body' | 'specialization-6x';
   activeWorkout: ActiveWorkout | null;
   defaultRestSeconds: number;
   history: WorkoutHistory[];
@@ -77,6 +78,7 @@ function formatRest(seconds: number) {
 
 export function PlansScreen({
   plans,
+  activeTrainingProgram,
   activeWorkout,
   defaultRestSeconds,
   history,
@@ -158,7 +160,7 @@ export function PlansScreen({
         </div>
       </header>
 
-      <WeeklyDashboard plans={plans} history={history} />
+      <WeeklyDashboard plans={plans} history={history} activeTrainingProgram={activeTrainingProgram} />
       <label className="elite-search"><Search size={19} aria-hidden="true" /><input type="search" aria-label="Buscar treino ou exercício" placeholder="Buscar treino ou exercício…" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       {archiveCount > 0 ? <button className="elite-expand" type="button" aria-pressed={showArchives} onClick={() => setShowArchives(!showArchives)}>{showArchives ? 'Ocultar' : 'Mostrar'} versões anteriores ({archiveCount})</button> : null}
       {plans.length > 0 && filteredPlans.length === 0 ? <p className="elite-empty-search">Nenhum treino encontrado para “{query}”. Tente o nome de um exercício.</p> : null}

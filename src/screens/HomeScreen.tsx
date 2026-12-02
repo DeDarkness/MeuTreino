@@ -15,12 +15,15 @@ import { RecoveryPanel } from '../components/RecoveryPanel';
 import { hasWeeklyPlanRecord, localWeekKey, savedRecoverySets } from '../lib/recovery';
 import { VTaperDashboard } from '../components/VTaperDashboard';
 import type { BodyMeasurement } from '../nutrition/types';
-import { FULL_BODY_DAYS, getSuggestedPlanId } from '../lib/starterPlans';
+import { getSuggestedPlanId } from '../lib/starterPlans';
+import { activeProgramDays } from '../lib/specializationPlans';
 import { plannedSets } from '../lib/trainingModes';
 import type { ActiveWorkout, Exercise, RecoveryItem, RecoverySelection, WeightUnit, WorkoutHistory, WorkoutPlan } from '../types';
 
 type HomeScreenProps = {
   plans: WorkoutPlan[];
+  activeTrainingProgram?: 'full-body' | 'specialization-6x';
+  onSelectTrainingProgram: (program: 'full-body' | 'specialization-6x') => void;
   calendarWeek?: string;
   recoveryFocusWeek?: string;
   measurements?: BodyMeasurement[];
@@ -43,6 +46,8 @@ type HomeScreenProps = {
 
 export function HomeScreen({
   plans,
+  activeTrainingProgram = 'full-body',
+  onSelectTrainingProgram,
   calendarWeek,
   recoveryFocusWeek,
   measurements = [],
@@ -62,7 +67,10 @@ export function HomeScreen({
   onGoPlans,
   onGoHistory,
 }: HomeScreenProps) {
-  const todayPlanId = getSuggestedPlanId();
+  const days = activeProgramDays(activeTrainingProgram);
+  const todayPlanId = activeTrainingProgram === 'specialization-6x'
+    ? (days[new Date().getDay() === 0 ? 0 : new Date().getDay() - 1]?.planId ?? days[0].planId)
+    : getSuggestedPlanId();
   const [selectedPlanId, setSelectedPlanId] = useState(() =>
     plans.some((plan) => plan.id === todayPlanId) ? todayPlanId : (plans[0]?.id ?? ''),
   );
@@ -72,11 +80,11 @@ export function HomeScreen({
     [history],
   );
   const lastWorkout = sortedHistory[0];
-  const selectedPlan = plans.find((plan) => plan.id === selectedPlanId)
+  const availableDays = days.filter((day) => plans.some((plan) => plan.id === day.planId));
+  const selectedPlan = plans.find((plan) => plan.id === selectedPlanId && availableDays.some((day) => day.planId === plan.id))
     ?? plans.find((plan) => plan.id === todayPlanId)
-    ?? plans[0];
-  const selectedDay = FULL_BODY_DAYS.find((day) => day.planId === selectedPlan?.id);
-  const availableDays = FULL_BODY_DAYS.filter((day) => plans.some((plan) => plan.id === day.planId));
+    ?? plans.find((plan) => plan.id === availableDays[0]?.planId);
+  const selectedDay = days.find((day) => day.planId === selectedPlan?.id);
   const selectedSets = selectedPlan ? plannedSets(selectedPlan) : 0;
   const completed = activeWorkout?.exercises.reduce(
     (total, item) => total + (item.skipped ? 0 : item.sets.filter((set) => set.completed).length),
@@ -115,14 +123,24 @@ export function HomeScreen({
         </article>
       ) : null}
 
+      <section className="settings-group" aria-label="Ficha de treino ativa">
+        <div className="settings-card"><div className="setting-row stacked"><div><strong>Ficha ativa</strong><span>Escolha qual planejamento usar nesta semana. As duas fichas ficam salvas.</span></div>
+          <div className="segmented-control" role="group" aria-label="Selecionar ficha ativa">
+            <button type="button" aria-pressed={activeTrainingProgram === 'full-body'} className={activeTrainingProgram === 'full-body' ? 'selected' : ''} disabled={Boolean(activeWorkout)} onClick={() => onSelectTrainingProgram('full-body')}>Full Body 3x</button>
+            <button type="button" aria-pressed={activeTrainingProgram === 'specialization-6x'} className={activeTrainingProgram === 'specialization-6x' ? 'selected' : ''} disabled={Boolean(activeWorkout)} onClick={() => onSelectTrainingProgram('specialization-6x')}>Especialização 6x</button>
+          </div>
+        </div></div>
+      </section>
+
       {availableDays.length > 0 ? (
         <section className="day-picker" aria-labelledby="day-picker-title">
           <div className="section-title-row day-picker__heading">
             <div><p className="eyebrow">Sua semana</p><h2 id="day-picker-title">Escolha o treino</h2></div>
             <Sparkles aria-hidden="true" size={20} />
           </div>
+          {activeTrainingProgram === 'specialization-6x' && new Date().getDay() === 0 ? <p className="elite-caption">Domingo é descanso completo. Você ainda pode consultar qualquer ficha.</p> : null}
           <div className="day-picker__track" role="tablist" aria-label="Dias de treino">
-            {availableDays.map((day) => {
+            {availableDays.map((day, index) => {
               const selected = day.planId === selectedPlan?.id;
               const inProgress = activeWorkout?.planId === day.planId;
               return (
@@ -136,7 +154,7 @@ export function HomeScreen({
                   key={day.planId}
                   onClick={() => setSelectedPlanId(day.planId)}
                 >
-                  <span>{day.short}</span><strong>{day.workout}</strong>
+                  <span>{day.short}</span><strong>{activeTrainingProgram === 'specialization-6x' ? String(index + 1).padStart(2, '0') : day.workout}</strong>
                   {inProgress ? <i aria-label="Em andamento" /> : null}
                 </button>
               );
@@ -197,7 +215,7 @@ export function HomeScreen({
 
       <RecoveryPanel key={recoveryFocusWeek} initialWeek={recoveryFocusWeek} items={recoveryItems} currentWeek={week} activeWorkout={activeWorkout} onStart={onStartRecovery} onDiscard={onDiscardRecovery} />
       {onOpenBody ? <VTaperDashboard history={history} plans={plans} unit={weightUnit} measurements={measurements} showPhoto={showProgressPhoto} onOpen={onOpenBody} /> : null}
-      <WeeklyDashboard plans={plans} history={history} />
+      <WeeklyDashboard plans={plans} history={history} activeTrainingProgram={activeTrainingProgram} />
 
       {lastWorkout ? (
         <button className="last-workout-card interactive-card" type="button" onClick={onGoHistory}>

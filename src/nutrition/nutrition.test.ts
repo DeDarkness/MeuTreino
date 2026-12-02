@@ -358,13 +358,14 @@ describe("validação nutricional rigorosa e retrocompatibilidade", () => {
     expect(loaded.activeWorkout).toEqual(state.activeWorkout);
     expect(loaded.recoveryItems).toEqual(state.recoveryItems);
     expect(loaded.history).toEqual(state.history);
-    expect(loaded.plans).toEqual(state.plans);
+    expect(loaded.plans.slice(0, state.plans.length)).toEqual(state.plans);
     expect(loaded.nutrition).toEqual(emptyNutrition());
-    expect((await readSafetySnapshot())?.value).toEqual({
-      ...state,
-      updatedAt: expect.any(String),
-    });
-    expect((await readSafetySnapshot())?.value.nutrition).toBeUndefined();
+    const checkpoint = (await readSafetySnapshot())?.value;
+    expect(checkpoint?.activeWorkout).toEqual(state.activeWorkout);
+    expect(checkpoint?.history).toEqual(state.history);
+    expect(checkpoint?.recoveryItems).toEqual(state.recoveryItems);
+    expect(checkpoint?.plans.slice(0, state.plans.length)).toEqual(state.plans);
+    expect(checkpoint?.nutrition).toBeUndefined();
   });
   it("importa backup antigo preservando alimentação nova e exporta ambos no mesmo JSON", async () => {
     const current = createSeedState();
@@ -413,7 +414,7 @@ describe("validação nutricional rigorosa e retrocompatibilidade", () => {
     spy.mockRestore();
     const restored = await loadState();
     expect(restored.nutrition?.entries).toEqual([]);
-    expect(restored.plans).toEqual(current.plans);
+    expect(restored.plans.slice(0, current.plans.length)).toEqual(current.plans);
   });
 });
 describe("interface sem metas ou dados pessoais fictícios", () => {

@@ -22,6 +22,7 @@ type SettingsScreenProps = {
   onImport: (file: File) => Promise<void>;
   onClear: () => Promise<void>;
   onInstallFullBodyProtocol: (stage: FullBodyProtocol) => Promise<void>;
+  onSelectTrainingProgram: (program: 'full-body' | 'specialization-6x') => Promise<void>;
   onOpenNutritionArchive: () => void;
   onRequestPersistence: () => Promise<boolean>;
   pushStatus: PushStatus;
@@ -39,6 +40,7 @@ export function SettingsScreen({
   onImport,
   onClear,
   onInstallFullBodyProtocol,
+  onSelectTrainingProgram,
   onOpenNutritionArchive,
   onRequestPersistence,
   pushStatus,
@@ -134,6 +136,13 @@ export function SettingsScreen({
       </SettingsGroup>
 
       <SettingsGroup title="Protocolos de treino" icon={<Dumbbell />}>
+        <div className="setting-row stacked"><div><strong>Ficha ativa</strong><span>{preferences.activeTrainingProgram === 'specialization-6x' ? 'Especialização 6x · 86 séries' : 'Full Body 3x'}. Troque sem apagar a outra ficha ou o histórico.</span></div></div>
+        <button className="setting-action" type="button" disabled={busy || preferences.activeTrainingProgram === 'specialization-6x'} onClick={() => void run(() => onSelectTrainingProgram('specialization-6x'), 'Especialização 6x ativada. Escolha o dia no Início.')}>
+          <Dumbbell /> <span><strong>Ativar Especialização 6x</strong><small>Segunda a sábado · 16 / 14 / 14 / 11 / 16 / 15 séries. Domingo descanso.</small></span>
+        </button>
+        <button className="setting-action" type="button" disabled={busy || preferences.activeTrainingProgram !== 'specialization-6x'} onClick={() => void run(() => onSelectTrainingProgram('full-body'), 'Full Body 3x ativado.')}>
+          <Dumbbell /> <span><strong>Voltar ao Full Body atual</strong><small>Preserva integralmente as duas fichas e o histórico.</small></span>
+        </button>
         {([66, 70, 74] as const).map((stage) => <button key={stage} className="setting-action" type="button" disabled={busy} onClick={() => setProtocol(stage)}>
           <Dumbbell /> <span><strong>{stage === 66 ? 'Full Body original' : 'Full Body V-Taper'} · {stage} séries</strong><small>{stage === 66 ? '22 / 23 / 21' : stage === 70 ? '23 / 25 / 22 · etapa gradual' : '24 / 26 / 24 · ficha completa'}</small></span>
         </button>)}
@@ -193,7 +202,7 @@ export function SettingsScreen({
         )}
       </SettingsGroup>
 
-      <footer className="app-about"><strong>MeuTreino Elite</strong><span>Versão 8.4.2</span></footer>
+      <footer className="app-about"><strong>MeuTreino Elite</strong><span>Versão 8.5.0</span></footer>
       {protocol ? <ActionDialog action={{
         title: `Aplicar ${protocol} séries semanais?`,
         message: 'O app vai arquivar fichas A/B/C personalizadas e ativar a etapa escolhida.',

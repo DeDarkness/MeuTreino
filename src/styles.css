@@ -1459,6 +1459,8 @@ svg {
   color: var(--accent);
 }
 
+.home-screen .segmented-control button { min-height: 48px; }
+
 .settings-note {
   display: flex;
   margin: 0;

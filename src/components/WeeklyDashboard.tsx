@@ -5,9 +5,10 @@ import { MUSCLE_LABELS, plannedSets } from '../lib/trainingModes';
 import { startOfLocalWeek, weeklyInsights } from '../lib/weeklyInsights';
 import type { WorkoutHistory, WorkoutPlan } from '../types';
 
-export function WeeklyDashboard({ plans, history }: {
+export function WeeklyDashboard({ plans, history, activeTrainingProgram }: {
   plans: WorkoutPlan[];
   history: WorkoutHistory[];
+  activeTrainingProgram?: 'full-body' | 'specialization-6x';
 }) {
   const [offset, setOffset] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -15,7 +16,7 @@ export function WeeklyDashboard({ plans, history }: {
   date.setDate(date.getDate() + offset * 7);
   const end = new Date(date);
   end.setDate(end.getDate() + 6);
-  const data = weeklyInsights(plans, history, date);
+  const data = weeklyInsights(plans, history, date, activeTrainingProgram);
   return (
     <section className="elite-dashboard" aria-labelledby="weekly-dashboard-title">
       <div className="elite-section-top"><div><span className="eyebrow">TREINE COM INTENÇÃO</span><h2 id="weekly-dashboard-title">Sua semana, em foco</h2></div><Target aria-hidden="true" /></div>

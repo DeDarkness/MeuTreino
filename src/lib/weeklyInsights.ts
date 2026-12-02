@@ -13,9 +13,11 @@ export function weekSessions(history: WorkoutHistory[], date = new Date()): Work
   return history.filter((session) => Date.parse(session.finishedAt) >= start.getTime() && Date.parse(session.finishedAt) < end.getTime());
 }
 
-export function weeklyInsights(plans: WorkoutPlan[], history: WorkoutHistory[], date = new Date()) {
-  const template = plans.filter((plan) => ['plan-full-body-a', 'plan-full-body-b', 'plan-full-body-c'].includes(plan.id));
-  const programmed = template.length ? template : plans.filter((plan) => !plan.id.startsWith('plan-arquivo-'));
+export function weeklyInsights(plans: WorkoutPlan[], history: WorkoutHistory[], date = new Date(), activeTrainingProgram: 'full-body' | 'specialization-6x' = 'full-body') {
+  const template = plans.filter((plan) => activeTrainingProgram === 'specialization-6x'
+    ? plan.id.startsWith('specialization-') : ['plan-full-body-a', 'plan-full-body-b', 'plan-full-body-c'].includes(plan.id));
+  const programmed = activeTrainingProgram === 'specialization-6x' || template.length
+    ? template : plans.filter((plan) => !plan.id.startsWith('plan-arquivo-'));
   const planned = new Map<MuscleGroup, number>();
   const actual = new Map<MuscleGroup, number>();
   let plannedSets = 0;

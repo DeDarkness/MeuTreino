@@ -1,5 +1,5 @@
 import { isWeekKey, localWeekKey } from './recovery';
-import { FULL_BODY_DAYS } from './starterPlans';
+import { activeProgramDays } from './specializationPlans';
 import type { AppState, WorkoutHistory, WorkoutPlan } from '../types';
 
 export const MAX_CYCLE_WEEKS = 16;
@@ -19,8 +19,8 @@ export function isTrainingCycle(value: unknown): value is NonNullable<AppState['
     && cycle.recoveryWeeks.every((week) => isWeekKey(week) && week >= (cycle.startWeek as string) && week < end);
 }
 
-export function trainingTimeline(history: readonly WorkoutHistory[], plans: readonly WorkoutPlan[], endWeek: string, count = 8) {
-  const planIds = new Set(plans.filter((plan) => FULL_BODY_DAYS.some((day) => day.planId === plan.id)).map((plan) => plan.id));
+export function trainingTimeline(history: readonly WorkoutHistory[], plans: readonly WorkoutPlan[], endWeek: string, count = 8, activeTrainingProgram: AppState['preferences']['activeTrainingProgram'] = 'full-body') {
+  const planIds = new Set(plans.filter((plan) => activeProgramDays(activeTrainingProgram).some((day) => day.planId === plan.id)).map((plan) => plan.id));
   const weeks = Array.from({ length: count }, (_, i) => ({
     week: offsetWeek(endWeek, i - count + 1), sessions: 0, sets: 0, weightedSets: 0, volumeKg: 0, scheduledPlans: planIds.size, completedPlans: 0,
   }));

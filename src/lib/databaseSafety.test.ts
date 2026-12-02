@@ -99,7 +99,7 @@ describe('proteção do histórico e compatibilidade', () => {
   it('faz cópia antes de uma exclusão e pode remover essa cópia explicitamente', async () => {
     const previous = await saveState(createSeedState());
     await saveState({ ...previous, plans: [] }, 'Antes de excluir uma ficha');
-    expect((await readSafetySnapshot())?.value.plans).toHaveLength(3);
+    expect((await readSafetySnapshot())?.value.plans).toEqual(previous.plans);
     await clearSafetySnapshot();
     expect(await readSafetySnapshot()).toBeNull();
   });

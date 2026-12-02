@@ -144,6 +144,8 @@ export interface RecoverySelection {
 }
 
 export interface Preferences {
+  activeTrainingProgram?: 'full-body' | 'specialization-6x';
+  activeProgramSince?: IsoDateString;
   showProgressPhotoOnHome?: boolean;
   defaultRestSeconds: number;
   soundEnabled: boolean;
@@ -161,6 +163,7 @@ export interface AppState {
   starterPlanVersion?: number;
   /** One-time Elite update; archived plans and history remain on device. */
   eliteProtocolVersion?: number;
+  specializationPlanVersion?: number;
   plans: WorkoutPlan[];
   history: WorkoutHistory[];
   /** Optional versioned module; old backups and active training sessions remain compatible. */

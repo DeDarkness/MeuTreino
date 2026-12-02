@@ -284,6 +284,8 @@ export default function App() {
         {activeTab === 'home' ? (
           <HomeScreen
             plans={state.plans}
+            activeTrainingProgram={state.preferences.activeTrainingProgram}
+            onSelectTrainingProgram={(program) => runAction(store.selectTrainingProgram(program))}
             calendarWeek={store.calendarWeek}
             recoveryFocusWeek={recoveryTarget?.week}
             measurements={state.nutrition?.measurements}
@@ -308,6 +310,7 @@ export default function App() {
         {activeTab === 'plans' ? (
           <PlansScreen
             plans={state.plans}
+            activeTrainingProgram={state.preferences.activeTrainingProgram}
             activeWorkout={activeWorkout}
             defaultRestSeconds={state.preferences.defaultRestSeconds}
             history={state.history}
@@ -324,6 +327,7 @@ export default function App() {
           <HistoryScreen
             history={state.history}
             plans={state.plans}
+            activeTrainingProgram={state.preferences.activeTrainingProgram}
             weightUnit={state.preferences.weightUnit}
             onDelete={(id) => runAction(store.deleteHistory(id))}
             calendarWeek={store.calendarWeek}
@@ -365,6 +369,7 @@ export default function App() {
             onExportRecovery={() => exportBackup(true)}
             onRestoreCheckpoint={store.restoreCheckpoint}
             onInstallFullBodyProtocol={store.installFullBodyProtocol}
+            onSelectTrainingProgram={store.selectTrainingProgram}
             onOpenNutritionArchive={() => setActiveTab('nutrition')}
             onImport={async (file) => { await store.importData(file); }}
             onClear={async () => {
