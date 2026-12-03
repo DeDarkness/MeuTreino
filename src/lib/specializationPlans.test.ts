@@ -8,18 +8,26 @@ import { weeklyInsights } from './weeklyInsights';
 const at = '2026-11-30T12:00:00.000Z';
 
 describe('Especialização 6x', () => {
-  it('preserva a prescrição final do recesso, com quinta e sexta equilibradas', () => {
+  it('divide superiores e inferiores com 48 h entre sessões do mesmo grupo', () => {
     const plans = createSpecializationPlans(at);
-    expect(plans.map((plan) => plan.exercises.reduce((sum, item) => sum + item.targetSets, 0))).toEqual([20, 18, 20, 15, 18, 18]);
+    expect(plans.map((plan) => plan.exercises.reduce((sum, item) => sum + item.targetSets, 0))).toEqual([25, 13, 23, 12, 24, 12]);
     expect(plans.reduce((sum, plan) => sum + plan.exercises.length, 0)).toBe(46);
-    expect(plans[4].exercises.map((item) => item.name)).toEqual([
-      'Remada curvada com barra pronada', 'Puxada alta na máquina com pegada aberta pronada',
-      'Remada média na polia com triângulo', 'Supino inclinado na máquina',
-      'Rosca inclinada com halteres no banco a 45°', 'Tríceps francês bilateral na polia com corda',
-      'Rosca martelo na polia com corda', 'Tríceps testa deitado com halteres',
-    ]);
-    expect(plans[3].exercises.map((item) => item.name)).toContain('Crossover na polia alta');
-    expect(plans[3].exercises.map((item) => item.name)).toContain('Crucifixo inverso na máquina reverse peck deck');
+    expect(plans[4].exercises.map((item) => item.name)).toContain('Crossover na polia alta');
+    expect(plans[4].exercises.map((item) => item.name)).toContain('Crucifixo inverso na máquina reverse peck deck');
+    expect(plans[3].exercises.map((item) => item.name)).toContain('Levantamento terra romeno com barra');
+    expect(plans[0].exercises.find((item) => item.name === 'Remada curvada com barra pronada')?.id).toBe('recesso-4-1');
+    expect(plans[4].exercises.find((item) => item.name === 'Crossover na polia alta')?.id).toBe('recesso-3-4');
+    expect(new Set(plans.flatMap((plan) => plan.exercises.map((item) => item.id))).size).toBe(46);
+    const daysByMuscle = new Map<string, number[]>();
+    plans.forEach((plan, day) => plan.exercises.forEach((item) => {
+      const group = item.muscleGroup === 'deltoide_posterior' ? 'ombros' : item.muscleGroup!;
+      const days = daysByMuscle.get(group) ?? [];
+      if (!days.includes(day)) days.push(day);
+      daysByMuscle.set(group, days);
+    }));
+    for (const days of daysByMuscle.values()) {
+      expect(days.every((day, index) => days.length === 1 || (days[(index + 1) % days.length] + 7 - day) % 7 >= 2)).toBe(true);
+    }
     expect(plans.flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(109);
     expect(plans.flatMap((plan) => plan.exercises).filter((item) => item.notes?.includes('Omitir nas primeiras 2 semanas')).length).toBe(5);
     const adaptationSets = plans.flatMap((plan) => plan.exercises).reduce((sum, item) => {
@@ -57,11 +65,11 @@ describe('Especialização 6x', () => {
 
   it('arquiva a ficha 6x anterior e preserva histórico e edições pessoais', () => {
     const old = installSpecializationPlans(createSeedState(at), at);
-    old.specializationPlanVersion = 1;
+    old.specializationPlanVersion = 2;
     old.plans.find((plan) => plan.id === 'specialization-monday')!.exercises[0].notes = 'Carga pessoal';
     const history = old.history;
     const upgraded = installSpecializationPlans(old, '2026-12-03T12:00:00.000Z');
-    expect(upgraded.plans.find((plan) => plan.id === 'specialization-monday')?.exercises).toHaveLength(9);
+    expect(upgraded.plans.find((plan) => plan.id === 'specialization-monday')?.exercises).toHaveLength(11);
     expect(upgraded.plans.find((plan) => plan.name.endsWith('(versão anterior)'))?.exercises[0].notes).toBe('Carga pessoal');
     expect(upgraded.history).toBe(history);
     expect(() => validateAppState(upgraded)).not.toThrow();

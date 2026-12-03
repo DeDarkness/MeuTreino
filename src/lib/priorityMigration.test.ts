@@ -122,7 +122,7 @@ describe('prioridade em costas e braços', () => {
     await saveState(previousState());
     const loaded = await loadState();
     expect(loaded.plans.slice(0, 3).map(plannedSets)).toEqual([22, 23, 21]);
-    expect(loaded.plans.slice(3).map(plannedSets)).toEqual([20, 18, 20, 15, 18, 18]);
+    expect(loaded.plans.slice(3).map(plannedSets)).toEqual([25, 13, 23, 12, 24, 12]);
     const checkpoint = await readSafetySnapshot();
     expect(checkpoint?.value.eliteProtocolVersion).toBe(2);
     expect(checkpoint?.value.plans.slice(0, 3).map(plannedSets)).toEqual([20, 19, 21]);
