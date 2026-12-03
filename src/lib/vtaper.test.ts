@@ -42,7 +42,7 @@ describe('Full Body V-Taper', () => {
   it('abre a ficha completa em uma instalação nova', async () => {
     const { state } = await loadStateVersioned();
     expect(state.plans.slice(0, 3).flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(74);
-    expect(state.plans.slice(3).flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(86);
+    expect(state.plans.slice(3).flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(109);
   });
 
   it.each([[66, [22, 23, 21]], [70, [23, 25, 22]], [74, [24, 26, 24]]] as const)('valida séries da etapa %s', (stage, totals) => {

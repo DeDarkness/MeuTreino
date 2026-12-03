@@ -136,9 +136,9 @@ export function SettingsScreen({
       </SettingsGroup>
 
       <SettingsGroup title="Protocolos de treino" icon={<Dumbbell />}>
-        <div className="setting-row stacked"><div><strong>Ficha ativa</strong><span>{preferences.activeTrainingProgram === 'specialization-6x' ? 'Especialização 6x · 86 séries' : 'Full Body 3x'}. Troque sem apagar a outra ficha ou o histórico.</span></div></div>
+        <div className="setting-row stacked"><div><strong>Ficha ativa</strong><span>{preferences.activeTrainingProgram === 'specialization-6x' ? 'Projeto Recesso · 109 séries completas / 95 na adaptação' : 'Full Body 3x'}. Troque sem apagar a outra ficha ou o histórico.</span></div></div>
         <button className="setting-action" type="button" disabled={busy || preferences.activeTrainingProgram === 'specialization-6x'} onClick={() => void run(() => onSelectTrainingProgram('specialization-6x'), 'Especialização 6x ativada. Escolha o dia no Início.')}>
-          <Dumbbell /> <span><strong>Ativar Especialização 6x</strong><small>Segunda a sábado · 16 / 14 / 14 / 11 / 16 / 15 séries. Domingo descanso.</small></span>
+          <Dumbbell /> <span><strong>Ativar Projeto Recesso 6x</strong><small>Segunda a sábado · 20 / 18 / 20 / 15 / 18 / 18 séries. Domingo descanso.</small></span>
         </button>
         <button className="setting-action" type="button" disabled={busy || preferences.activeTrainingProgram !== 'specialization-6x'} onClick={() => void run(() => onSelectTrainingProgram('full-body'), 'Full Body 3x ativado.')}>
           <Dumbbell /> <span><strong>Voltar ao Full Body atual</strong><small>Preserva integralmente as duas fichas e o histórico.</small></span>

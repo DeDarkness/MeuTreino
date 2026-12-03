@@ -8,17 +8,25 @@ import { weeklyInsights } from './weeklyInsights';
 const at = '2026-11-30T12:00:00.000Z';
 
 describe('Especialização 6x', () => {
-  it('preserva a ordem e a prescrição exata, com rosca martelo na sexta', () => {
+  it('preserva a prescrição final do recesso, com quinta e sexta equilibradas', () => {
     const plans = createSpecializationPlans(at);
-    expect(plans.map((plan) => plan.exercises.reduce((sum, item) => sum + item.targetSets, 0))).toEqual([16, 14, 14, 11, 16, 15]);
-    expect(plans.reduce((sum, plan) => sum + plan.exercises.length, 0)).toBe(37);
+    expect(plans.map((plan) => plan.exercises.reduce((sum, item) => sum + item.targetSets, 0))).toEqual([20, 18, 20, 15, 18, 18]);
+    expect(plans.reduce((sum, plan) => sum + plan.exercises.length, 0)).toBe(46);
     expect(plans[4].exercises.map((item) => item.name)).toEqual([
-      'Remada média na polia com triângulo', 'Puxada alta na máquina com pegada aberta pronada',
-      'Remada curvada com barra pronada', 'Crucifixo inverso na máquina reverse peck deck',
-      'Rosca inclinada com dois halteres', 'Rosca martelo com halteres',
-      'Tríceps francês acima da cabeça na polia com corda',
+      'Remada curvada com barra pronada', 'Puxada alta na máquina com pegada aberta pronada',
+      'Remada média na polia com triângulo', 'Supino inclinado na máquina',
+      'Rosca inclinada com halteres no banco a 45°', 'Tríceps francês bilateral na polia com corda',
+      'Rosca martelo na polia com corda', 'Tríceps testa deitado com halteres',
     ]);
-    expect(plans[4].exercises[5]).toMatchObject({ targetSets: 2, minReps: 8, targetReps: 12 });
+    expect(plans[3].exercises.map((item) => item.name)).toContain('Crossover na polia alta');
+    expect(plans[3].exercises.map((item) => item.name)).toContain('Crucifixo inverso na máquina reverse peck deck');
+    expect(plans.flatMap((plan) => plan.exercises).reduce((sum, item) => sum + item.targetSets, 0)).toBe(109);
+    expect(plans.flatMap((plan) => plan.exercises).filter((item) => item.notes?.includes('Omitir nas primeiras 2 semanas')).length).toBe(5);
+    const adaptationSets = plans.flatMap((plan) => plan.exercises).reduce((sum, item) => {
+      if (item.notes?.includes('Omitir nas primeiras 2 semanas')) return sum;
+      return sum + item.targetSets - (item.muscleGroup === 'panturrilhas' || item.name === 'Crunch abdominal ajoelhado na polia alta' ? 1 : 0);
+    }, 0);
+    expect(adaptationSets).toBe(95);
     expect(SPECIALIZATION_DAYS.map((day) => day.offset)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
@@ -40,11 +48,23 @@ describe('Especialização 6x', () => {
     const active = selectTrainingProgram(original, 'specialization-6x', '2026-12-02T12:00:00.000Z');
     expect(active.plans).toBe(original.plans);
     expect(active.preferences.activeTrainingProgram).toBe('specialization-6x');
-    expect(weeklyInsights(active.plans, [], new Date(at), active.preferences.activeTrainingProgram).plannedSets).toBe(86);
+    expect(weeklyInsights(active.plans, [], new Date(at), active.preferences.activeTrainingProgram).plannedSets).toBe(109);
     expect(weeklyInsights(original.plans, [], new Date(at)).plannedSets).toBe(66);
     const back = selectTrainingProgram(active, 'full-body', '2026-12-03T12:00:00.000Z');
     expect(back.plans).toBe(original.plans);
     expect(back.preferences.activeTrainingProgram).toBe('full-body');
+  });
+
+  it('arquiva a ficha 6x anterior e preserva histórico e edições pessoais', () => {
+    const old = installSpecializationPlans(createSeedState(at), at);
+    old.specializationPlanVersion = 1;
+    old.plans.find((plan) => plan.id === 'specialization-monday')!.exercises[0].notes = 'Carga pessoal';
+    const history = old.history;
+    const upgraded = installSpecializationPlans(old, '2026-12-03T12:00:00.000Z');
+    expect(upgraded.plans.find((plan) => plan.id === 'specialization-monday')?.exercises).toHaveLength(9);
+    expect(upgraded.plans.find((plan) => plan.name.endsWith('(versão anterior)'))?.exercises[0].notes).toBe('Carga pessoal');
+    expect(upgraded.history).toBe(history);
+    expect(() => validateAppState(upgraded)).not.toThrow();
   });
 
   it('cria pendências somente para a ficha ativa e após sua ativação', () => {
